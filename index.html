@@ -39,6 +39,25 @@
   <main class="container">
     <!-- VISTA 1: JEFA DE TALLER -->
     <section id="view-jefa" class="view active">
+      <div class="kpi-strip" aria-label="Indicadores operativos del taller">
+        <div class="kpi-card">
+          <span class="kpi-label">Vehículos en Taller</span>
+          <strong class="kpi-value" id="kpiActive">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Listos para Retiro</span>
+          <strong class="kpi-value kpi-success" id="kpiReady">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cotizaciones Pendientes</span>
+          <strong class="kpi-value kpi-warn" id="kpiPendingQuotes">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Presupuestos Aprobados</span>
+          <strong class="kpi-value kpi-accent" id="kpiApproved">0</strong>
+        </div>
+      </div>
+
       <div class="grid-two">
         <!-- Ingreso rápido (F1) -->
         <div class="card">

@@ -170,6 +170,19 @@ function renderAll() {
 }
 
 function renderJefaView() {
+  // KPIs operativos
+  const activeCount = orders.filter((o) => o.status !== "listo").length;
+  const readyCount = orders.filter((o) => o.status === "listo").length;
+  const pendingQuotesTotal = orders.filter(
+    (o) => o.finding && (o.finding.quoteStatus === "pending_price" || o.finding.quoteStatus === "sent_to_client")
+  ).length;
+  const approvedCount = orders.filter((o) => o.finding && o.finding.quoteStatus === "approved").length;
+
+  document.getElementById("kpiActive").textContent = activeCount;
+  document.getElementById("kpiReady").textContent = readyCount;
+  document.getElementById("kpiPendingQuotes").textContent = pendingQuotesTotal;
+  document.getElementById("kpiApproved").textContent = approvedCount;
+
   // Hallazgos por cotizar (F5)
   const pending = orders.filter((o) => o.finding && o.finding.quoteStatus === "pending_price");
   document.getElementById("pendingQuotesCount").textContent = pending.length;
