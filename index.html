@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TallerTrack MVP — Trazabilidad para Talleres Mecánicos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-badge">TT</span>
+      <div>
+        <h1>TallerTrack <span class="mvp-tag">MVP</span></h1>
+        <p class="subtitle">Trazabilidad en 3 pasos y aprobación con evidencia</p>
+      </div>
+    </div>
+
+    <nav class="role-tabs" aria-label="Selector de rol para demo">
+      <button class="role-tab active" data-role="jefa">
+        <span class="role-dot dot-jefa"></span>
+        Jefa de Taller (Andrea)
+      </button>
+      <button class="role-tab" data-role="mecanico">
+        <span class="role-dot dot-mecanico"></span>
+        Mecánico (Luis)
+      </button>
+      <button class="role-tab" data-role="cliente">
+        <span class="role-dot dot-cliente"></span>
+        Cliente / Enlace (Carlos)
+      </button>
+    </nav>
+
+    <button id="resetDemoBtn" class="btn btn-ghost" title="Volver a los datos iniciales de ejemplo">
+      Restablecer Demo
+    </button>
+  </header>
+
+  <main class="container">
+    <!-- VISTA 1: JEFA DE TALLER -->
+    <section id="view-jefa" class="view active">
+      <div class="grid-two">
+        <!-- Ingreso rápido (F1) -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Ingreso Rápido de Vehículo</h2>
+            <span class="badge">F1 + F2</span>
+          </div>
+          <form id="newOrderForm" class="form-stack">
+            <div class="form-row">
+              <label>
+                Patente
+                <input type="text" id="plateInput" placeholder="Ej: ABCD-12" required maxlength="10" />
+              </label>
+              <label>
+                Teléfono Cliente
+                <input type="tel" id="phoneInput" placeholder="+56 9 8765 4321" required />
+              </label>
+            </div>
+            <label>
+              Nombre del Cliente
+              <input type="text" id="clientInput" placeholder="Ej: Carlos Mendoza" required />
+            </label>
+            <label>
+              Motivo de Ingreso
+              <input type="text" id="reasonInput" placeholder="Ej: Mantención 40.000 km y revisión frenos" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Crear Orden y Generar Enlace</button>
+          </form>
+        </div>
+
+        <!-- Cotizaciones pendientes de validar (F5) -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Hallazgos por Cotizar</h2>
+            <span class="badge badge-warn" id="pendingQuotesCount">0</span>
+          </div>
+          <div id="pendingQuotesList" class="stack-list"></div>
+        </div>
+      </div>
+
+      <!-- Tablero Kanban simple (F8) -->
+      <div class="card mt-lg">
+        <div class="card-header">
+          <h2>Tablero Operativo del Taller (Vista en Tiempo Real)</h2>
+          <span class="badge">F8</span>
+        </div>
+        <div class="kanban-grid">
+          <div class="kanban-col">
+            <h3 class="col-title col-diag">1. En Diagnóstico</h3>
+            <div id="col-diagnostico" class="kanban-cards"></div>
+          </div>
+          <div class="kanban-col">
+            <h3 class="col-title col-rep">2. En Reparación</h3>
+            <div id="col-reparacion" class="kanban-cards"></div>
+          </div>
+          <div class="kanban-col">
+            <h3 class="col-title col-ready">3. Listo para Retiro</h3>
+            <div id="col-listo" class="kanban-cards"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: MAESTRO MECÁNICO -->
+    <section id="view-mecanico" class="view">
+      <div class="mobile-frame-hint">
+        Vista optimizada para celular en taller: <strong>sin formularios largos</strong>, cambio de estado en 1 toque y foto rápida.
+      </div>
+      <div id="mechanicOrdersList" class="mechanic-grid"></div>
+    </section>
+
+    <!-- VISTA 3: CLIENTE / ENLACE ÚNICO -->
+    <section id="view-cliente" class="view">
+      <div class="client-selector-bar">
+        <label for="clientOrderSelect">Simulando enlace único para orden:</label>
+        <select id="clientOrderSelect"></select>
+      </div>
+      <div id="clientPortalCard" class="client-portal"></div>
+    </section>
+  </main>
+
+  <!-- Modal para que el mecánico reporte hallazgo con foto (F4 + F5) -->
+  <div id="findingModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h2>Reportar Hallazgo con Evidencia</h2>
+        <button id="closeFindingModal" class="btn btn-ghost">✕</button>
+      </div>
+      <form id="findingForm" class="form-stack">
+        <input type="hidden" id="findingOrderId" />
+        <p class="muted" id="findingOrderLabel"></p>
+        <label>
+          Nota corta de la falla encontrada
+          <input type="text" id="findingNote" placeholder="Ej: Pastillas de freno delanteras al 10%" required />
+        </label>
+        <label>
+          Foto de evidencia (opcional: usa foto de ejemplo para la demo)
+          <input type="file" id="findingPhotoInput" accept="image/*" />
+        </label>
+        <div class="demo-photo-actions">
+          <button type="button" id="useSamplePhotoBtn" class="btn btn-secondary">
+            Usar foto de ejemplo (Pastillas gastadas)
+          </button>
+          <span id="photoStatusText" class="muted">Sin foto seleccionada</span>
+        </div>
+        <button type="submit" class="btn btn-primary">Enviar a Jefa de Taller</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
