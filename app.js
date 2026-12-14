@@ -217,8 +217,18 @@ function renderJefaView() {
   };
   Object.values(cols).forEach((c) => (c.innerHTML = ""));
 
-  orders.forEach((o) => {
+  const searchTerm = (document.getElementById("kanbanSearchInput")?.value || "").trim().toLowerCase();
+  const filteredOrders = searchTerm
+    ? orders.filter(
+        (o) =>
+          o.plate.toLowerCase().includes(searchTerm) ||
+          o.client.toLowerCase().includes(searchTerm)
+      )
+    : orders;
+
+  filteredOrders.forEach((o) => {
     const quoteBadge = getQuoteBadgeHTML(o.finding);
+    const waUrl = buildWhatsAppUrl(o);
     const card = document.createElement("div");
     card.className = "order-mini";
     card.innerHTML = `
@@ -228,8 +238,10 @@ function renderJefaView() {
       </div>
       <div><strong>${o.client}</strong></div>
       <div class="muted">${o.reason}</div>
-      <div style="margin-top:8px; display:flex; gap:6px;">
-        <button class="btn btn-secondary btn-sm" onclick="openClientLink('${o.id}')">Ver enlace cliente</button>
+      <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="openClientLink('${o.id}')">Ver enlace</button>
+        <button class="btn btn-ghost btn-sm" onclick="copyClientLink('${o.id}')">Copiar link</button>
+        <a class="btn btn-primary btn-sm" href="${waUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">WhatsApp</a>
       </div>
     `;
     cols[o.status].appendChild(card);
@@ -462,6 +474,31 @@ window.respondQuote = function (orderId, decision) {
   renderAll();
   showToast(decision === "approved" ? "Presupuesto aprobado. El taller fue notificado." : "Presupuesto rechazado.");
 };
+
+function getClientLink(orderId) {
+  return `${window.location.origin}${window.location.pathname}?orden=${encodeURIComponent(orderId)}`;
+}
+
+function buildWhatsAppUrl(order) {
+  const cleanPhone = String(order.phone || "").replace(/\D/g, "");
+  const link = getClientLink(order.id);
+  const text = `Hola ${order.client}, puedes seguir el estado de tu vehículo (${order.plate}) en TallerTrack aquí: ${link}`;
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+}
+
+window.copyClientLink = async function (orderId) {
+  const link = getClientLink(orderId);
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast(`Enlace copiado: ${orderId}`);
+  } catch {
+    showToast(`Enlace: ?orden=${orderId}`);
+  }
+};
+
+document.getElementById("kanbanSearchInput")?.addEventListener("input", () => {
+  renderAll();
+});
 
 // Soporte opcional ?orden=ORD-101 en URL
 const urlParams = new URLSearchParams(window.location.search);

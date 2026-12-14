@@ -100,9 +100,12 @@
 
       <!-- Tablero Kanban simple (F8) -->
       <div class="card mt-lg">
-        <div class="card-header">
+        <div class="card-header" style="gap: 12px; flex-wrap: wrap;">
           <h2>Tablero Operativo del Taller (Vista en Tiempo Real)</h2>
-          <span class="badge">F8</span>
+          <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+            <input type="search" id="kanbanSearchInput" placeholder="Buscar patente o cliente..." style="padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.85rem;" />
+            <span class="badge">F2</span>
+          </div>
         </div>
         <div class="kanban-grid">
           <div class="kanban-col">
