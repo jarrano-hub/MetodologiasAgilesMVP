@@ -63,7 +63,7 @@
         <div class="card">
           <div class="card-header">
             <h2>Ingreso Rápido de Vehículo</h2>
-            <span class="badge">F1 + F2</span>
+            <button type="button" id="quickFillOrderBtn" class="btn btn-secondary btn-sm">+ Autocompletar ejemplo</button>
           </div>
           <form id="newOrderForm" class="form-stack">
             <div class="form-row">
@@ -104,20 +104,20 @@
           <h2>Tablero Operativo del Taller (Vista en Tiempo Real)</h2>
           <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
             <input type="search" id="kanbanSearchInput" placeholder="Buscar patente o cliente..." style="padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.85rem;" />
-            <span class="badge">F2</span>
+            <span class="badge badge-success" id="deliveredCountBadge">0 entregados</span>
           </div>
         </div>
         <div class="kanban-grid">
           <div class="kanban-col">
-            <h3 class="col-title col-diag">1. En Diagnóstico</h3>
+            <h3 class="col-title col-diag"><span>1. En Diagnóstico</span><span class="col-count" id="count-diagnostico">0</span></h3>
             <div id="col-diagnostico" class="kanban-cards"></div>
           </div>
           <div class="kanban-col">
-            <h3 class="col-title col-rep">2. En Reparación</h3>
+            <h3 class="col-title col-rep"><span>2. En Reparación</span><span class="col-count" id="count-reparacion">0</span></h3>
             <div id="col-reparacion" class="kanban-cards"></div>
           </div>
           <div class="kanban-col">
-            <h3 class="col-title col-ready">3. Listo para Retiro</h3>
+            <h3 class="col-title col-ready"><span>3. Listo para Retiro</span><span class="col-count" id="count-listo">0</span></h3>
             <div id="col-listo" class="kanban-cards"></div>
           </div>
         </div>
@@ -167,6 +167,7 @@
           </button>
           <span id="photoStatusText" class="muted">Sin foto seleccionada</span>
         </div>
+        <img id="findingPhotoPreview" class="photo-preview hidden" alt="Vista previa de evidencia fotográfica" />
         <button type="submit" class="btn btn-primary">Enviar a Jefa de Taller</button>
       </form>
     </div>

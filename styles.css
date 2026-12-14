@@ -301,6 +301,18 @@ input:focus, select:focus {
   border: 1px solid var(--border);
 }
 
+.btn-whatsapp {
+  background: #16a34a;
+  color: #fff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-whatsapp:hover {
+  background: #15803d;
+}
+
 .btn-sm {
   padding: 6px 10px;
   font-size: 12px;
@@ -355,6 +367,65 @@ input:focus, select:focus {
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.col-count {
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.08);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.empty-col-state {
+  text-align: center;
+  padding: 20px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.quote-thumb {
+  width: 100%;
+  max-height: 130px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+}
+
+.photo-preview {
+  width: 100%;
+  max-height: 170px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.photo-preview.hidden {
+  display: none;
+}
+
+.evidence-img-sm {
+  max-height: 150px;
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+.delivered-banner {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 12px;
 }
 
 .col-diag { border-color: #f59e0b; color: #92400e; }

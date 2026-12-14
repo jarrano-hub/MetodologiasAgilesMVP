@@ -133,6 +133,24 @@ document.getElementById("resetDemoBtn").addEventListener("click", () => {
   showToast("Datos de demo restablecidos");
 });
 
+// Datos de ejemplo para botón de autocompletar ingreso rápido
+const SAMPLE_QUICK_ORDERS = [
+  { plate: "GHJK-34", phone: "+56 9 8234 5678", client: "Daniela Paredes", reason: "Revisión de amortiguadores y alineación" },
+  { plate: "LMNP-92", phone: "+56 9 9345 1122", client: "Sebastián Morales", reason: "Cambio de aceite, filtros y escáner" },
+  { plate: "WXYZ-19", phone: "+56 9 7654 3210", client: "Camila Fuentes", reason: "Ruido en correa de distribución" },
+];
+let quickFillIndex = 0;
+
+document.getElementById("quickFillOrderBtn")?.addEventListener("click", () => {
+  const sample = SAMPLE_QUICK_ORDERS[quickFillIndex % SAMPLE_QUICK_ORDERS.length];
+  quickFillIndex++;
+  document.getElementById("plateInput").value = sample.plate;
+  document.getElementById("phoneInput").value = sample.phone;
+  document.getElementById("clientInput").value = sample.client;
+  document.getElementById("reasonInput").value = sample.reason;
+  showToast(`Datos de ejemplo cargados (${sample.plate})`);
+});
+
 // F1: Crear orden rápida
 document.getElementById("newOrderForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -171,10 +189,11 @@ function renderAll() {
 
 function renderJefaView() {
   // KPIs operativos
-  const activeCount = orders.filter((o) => o.status !== "listo").length;
+  const activeCount = orders.filter((o) => o.status === "diagnostico" || o.status === "reparacion").length;
   const readyCount = orders.filter((o) => o.status === "listo").length;
+  const deliveredCount = orders.filter((o) => o.status === "entregado").length;
   const pendingQuotesTotal = orders.filter(
-    (o) => o.finding && (o.finding.quoteStatus === "pending_price" || o.finding.quoteStatus === "sent_to_client")
+    (o) => o.status !== "entregado" && o.finding && (o.finding.quoteStatus === "pending_price" || o.finding.quoteStatus === "sent_to_client")
   ).length;
   const approvedCount = orders.filter((o) => o.finding && o.finding.quoteStatus === "approved").length;
 
@@ -182,9 +201,13 @@ function renderJefaView() {
   document.getElementById("kpiReady").textContent = readyCount;
   document.getElementById("kpiPendingQuotes").textContent = pendingQuotesTotal;
   document.getElementById("kpiApproved").textContent = approvedCount;
+  const deliveredBadge = document.getElementById("deliveredCountBadge");
+  if (deliveredBadge) {
+    deliveredBadge.textContent = `${deliveredCount} ${deliveredCount === 1 ? "entregado" : "entregados"}`;
+  }
 
   // Hallazgos por cotizar (F5)
-  const pending = orders.filter((o) => o.finding && o.finding.quoteStatus === "pending_price");
+  const pending = orders.filter((o) => o.status !== "entregado" && o.finding && o.finding.quoteStatus === "pending_price");
   document.getElementById("pendingQuotesCount").textContent = pending.length;
 
   const pendingList = document.getElementById("pendingQuotesList");
@@ -200,6 +223,7 @@ function renderJefaView() {
           <span class="badge badge-warn">Pendiente precio</span>
         </div>
         <p><strong>${o.client}</strong> — ${o.finding.note}</p>
+        ${o.finding.photo ? `<img src="${o.finding.photo}" alt="Evidencia fotográfica de ${o.plate}" class="quote-thumb" />` : ""}
         <div class="quote-inline-form">
           <input type="number" min="1000" step="500" placeholder="Monto CLP (ej: 45000)" id="price-${o.id}" />
           <button class="btn btn-primary btn-sm" onclick="sendQuoteToClient('${o.id}')">Enviar al cliente</button>
@@ -209,7 +233,7 @@ function renderJefaView() {
       .join("");
   }
 
-  // Kanban (F8)
+  // Kanban (F2)
   const cols = {
     diagnostico: document.getElementById("col-diagnostico"),
     reparacion: document.getElementById("col-reparacion"),
@@ -218,17 +242,26 @@ function renderJefaView() {
   Object.values(cols).forEach((c) => (c.innerHTML = ""));
 
   const searchTerm = (document.getElementById("kanbanSearchInput")?.value || "").trim().toLowerCase();
+  const activeOrders = orders.filter((o) => o.status !== "entregado");
   const filteredOrders = searchTerm
-    ? orders.filter(
+    ? activeOrders.filter(
         (o) =>
           o.plate.toLowerCase().includes(searchTerm) ||
           o.client.toLowerCase().includes(searchTerm)
       )
-    : orders;
+    : activeOrders;
+
+  const colCounts = { diagnostico: 0, reparacion: 0, listo: 0 };
 
   filteredOrders.forEach((o) => {
+    if (!cols[o.status]) return;
+    colCounts[o.status]++;
     const quoteBadge = getQuoteBadgeHTML(o.finding);
     const waUrl = buildWhatsAppUrl(o);
+    const deliverBtn =
+      o.status === "listo"
+        ? `<button class="btn btn-success btn-sm" onclick="markAsDelivered('${o.id}')">Entregar ✓</button>`
+        : "";
     const card = document.createElement("div");
     card.className = "order-mini";
     card.innerHTML = `
@@ -241,10 +274,19 @@ function renderJefaView() {
       <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="openClientLink('${o.id}')">Ver enlace</button>
         <button class="btn btn-ghost btn-sm" onclick="copyClientLink('${o.id}')">Copiar link</button>
-        <a class="btn btn-primary btn-sm" href="${waUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">WhatsApp</a>
+        <a class="btn btn-whatsapp btn-sm" href="${waUrl}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        ${deliverBtn}
       </div>
     `;
     cols[o.status].appendChild(card);
+  });
+
+  Object.entries(cols).forEach(([status, el]) => {
+    const countEl = document.getElementById(`count-${status}`);
+    if (countEl) countEl.textContent = colCounts[status];
+    if (colCounts[status] === 0) {
+      el.innerHTML = `<div class="empty-col-state">${searchTerm ? "Sin coincidencias" : "Sin vehículos en esta etapa"}</div>`;
+    }
   });
 }
 
@@ -278,10 +320,25 @@ window.openClientLink = function (orderId) {
   switchRole("cliente");
 };
 
+window.markAsDelivered = function (orderId) {
+  const order = orders.find((o) => o.id === orderId);
+  if (!order) return;
+  order.status = "entregado";
+  order.history.push(`${nowTime()} — Andrea Soto marcó el vehículo como Entregado al cliente`);
+  saveOrders();
+  renderAll();
+  showToast(`Vehículo ${order.plate} marcado como entregado ✓`);
+};
+
 // Vista Mecánico (F3 + F4)
 function renderMechanicView() {
   const container = document.getElementById("mechanicOrdersList");
-  container.innerHTML = orders
+  const activeOrders = orders.filter((o) => o.status !== "entregado");
+  if (activeOrders.length === 0) {
+    container.innerHTML = `<div class="empty-col-state" style="grid-column:1/-1;">No hay vehículos activos en el taller.</div>`;
+    return;
+  }
+  container.innerHTML = activeOrders
     .map(
       (o) => `
     <div class="mechanic-card">
@@ -330,8 +387,28 @@ window.setOrderStatus = function (orderId, status) {
 
 // Modal de Hallazgo (F4)
 const findingModal = document.getElementById("findingModal");
-document.getElementById("closeFindingModal").addEventListener("click", () => {
+const findingPhotoPreview = document.getElementById("findingPhotoPreview");
+
+function closeFindingModal() {
   findingModal.classList.add("hidden");
+}
+
+function updatePhotoPreview(src) {
+  if (src) {
+    findingPhotoPreview.src = src;
+    findingPhotoPreview.classList.remove("hidden");
+  } else {
+    findingPhotoPreview.src = "";
+    findingPhotoPreview.classList.add("hidden");
+  }
+}
+
+document.getElementById("closeFindingModal").addEventListener("click", closeFindingModal);
+findingModal.querySelector(".modal-backdrop")?.addEventListener("click", closeFindingModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !findingModal.classList.contains("hidden")) {
+    closeFindingModal();
+  }
 });
 
 window.openFindingModal = function (orderId) {
@@ -341,12 +418,14 @@ window.openFindingModal = function (orderId) {
   document.getElementById("findingNote").value = "";
   document.getElementById("findingPhotoInput").value = "";
   tempFindingPhoto = "";
+  updatePhotoPreview("");
   document.getElementById("photoStatusText").textContent = "Sin foto seleccionada";
   findingModal.classList.remove("hidden");
 };
 
 document.getElementById("useSamplePhotoBtn").addEventListener("click", () => {
   tempFindingPhoto = SAMPLE_BRAKE_SVG;
+  updatePhotoPreview(tempFindingPhoto);
   document.getElementById("photoStatusText").textContent = "Foto de ejemplo cargada ✓";
 });
 
@@ -356,6 +435,7 @@ document.getElementById("findingPhotoInput").addEventListener("change", (e) => {
   const reader = new FileReader();
   reader.onload = () => {
     tempFindingPhoto = reader.result;
+    updatePhotoPreview(tempFindingPhoto);
     document.getElementById("photoStatusText").textContent = `Foto "${file.name}" lista ✓`;
   };
   reader.readAsDataURL(file);
@@ -400,13 +480,18 @@ function renderClientView() {
   }
 
   const steps = ["diagnostico", "reparacion", "listo"];
-  const currentIdx = steps.indexOf(order.status);
+  const isDelivered = order.status === "entregado";
+  const currentIdx = isDelivered ? 3 : steps.indexOf(order.status);
 
   const stepClass = (idx) => {
     if (idx < currentIdx) return "done";
     if (idx === currentIdx) return "current";
     return "";
   };
+
+  const deliveredBannerHTML = isDelivered
+    ? `<div class="delivered-banner">Vehículo entregado al cliente ✓ Gracias por confiar en TallerTrack.</div>`
+    : "";
 
   let quoteHTML = "";
   if (order.finding && order.finding.quoteStatus === "sent_to_client") {
@@ -429,12 +514,14 @@ function renderClientView() {
       <div class="evidence-box" style="border-color:#22c55e; background:#f0fdf4;">
         <strong>Presupuesto Adicional Aprobado (${formatCLP(order.finding.price)}) ✓</strong>
         <p class="muted">${order.finding.note}</p>
+        ${order.finding.photo ? `<img src="${order.finding.photo}" alt="Respaldo fotográfico aprobado" class="evidence-img evidence-img-sm" />` : ""}
       </div>`;
   } else if (order.finding && order.finding.quoteStatus === "rejected") {
     quoteHTML = `
       <div class="evidence-box" style="border-color:#ef4444; background:#fef2f2;">
         <strong>Presupuesto Adicional Rechazado (${formatCLP(order.finding.price)})</strong>
         <p class="muted">${order.finding.note}</p>
+        ${order.finding.photo ? `<img src="${order.finding.photo}" alt="Respaldo fotográfico rechazado" class="evidence-img evidence-img-sm" />` : ""}
       </div>`;
   }
 
@@ -453,6 +540,7 @@ function renderClientView() {
       <div class="progress-step ${stepClass(1)}">2. En Reparación</div>
       <div class="progress-step ${stepClass(2)}">3. Listo para Retiro</div>
     </div>
+    ${deliveredBannerHTML}
 
     ${quoteHTML}
 
